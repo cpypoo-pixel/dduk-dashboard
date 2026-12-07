@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """떠 있는 CDP Chrome(9333)에 붙어서 홈 -> 엠노트 -> 교재등록 -> 첫 행 선택 -> 문제편집기(book-item-edit 탭)까지 이동한다.
 flow_full3.py의 경로를 그대로 따르되 새 브라우저를 띄우지 않는다."""
+import time
 from playwright.sync_api import sync_playwright
 
 JS_CLICK_BY_TEXT = """
@@ -70,6 +71,14 @@ with sync_playwright() as p:
     if mnote is None:
         print("[중단] 엠노트 진입 실패", flush=True)
         raise SystemExit(0)
+    # loginToken 페이지는 잠시 뒤 스스로 /reviewnote 등으로 이동하므로, 이동이 끝난 뒤에 클릭해야 한다
+    # 클릭으로 열린 탭이 닫히고 기존 엠노트 탭이 재사용될 수 있으므로 살아있는 엠노트 탭을 다시 찾는다
+    for _ in range(40):
+        live = [p for p in ctx.pages if not p.is_closed() and "odapnote.t-ime.com" in p.url and "oDapLogin" not in p.url]
+        if live:
+            mnote = live[-1]
+            break
+        time.sleep(1)
     mnote.wait_for_load_state("networkidle", timeout=15000)
     print("[엠노트]", mnote.url, flush=True)
 
