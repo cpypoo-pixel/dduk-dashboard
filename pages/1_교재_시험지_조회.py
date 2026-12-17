@@ -63,6 +63,8 @@ with f2:
     sel_level = st.selectbox("학교급", level_options)
 with f3:
     sido_options = ["전체"] + sorted([x for x in data["지역시도"].dropna().unique().tolist() if x])
+    # 시험지 이름에 지역이 없어 지역을 알 수 없는 내신 시험지를 따로 골라볼 수 있게 한다.
+    sido_options.append("미확인 (내신)")
     sel_sido = st.selectbox("지역(시/도, 내신만 해당)", sido_options)
 with f4:
     year_options = ["전체"] + sorted([x for x in data["연도"].dropna().unique().tolist() if x], reverse=True)
@@ -83,7 +85,9 @@ if sel_type != "전체":
     filtered = filtered[filtered["data_type"] == sel_type]
 if sel_level != "전체":
     filtered = filtered[filtered["school_level"] == sel_level]
-if sel_sido != "전체":
+if sel_sido == "미확인 (내신)":
+    filtered = filtered[(filtered["data_type"] == "내신") & (filtered["지역시도"] == "")]
+elif sel_sido != "전체":
     filtered = filtered[filtered["지역시도"] == sel_sido]
 if sel_year != "전체":
     filtered = filtered[filtered["연도"] == sel_year]
@@ -160,7 +164,8 @@ if len(exam_part) > 0:
     st.subheader("🗺️ 내신 시험지 — 지역·연도별 보유 현황", anchor=False)
     col_a, col_b = st.columns(2)
     with col_a:
-        region_dist = exam_part.groupby("지역시도").size().reset_index(name="건수").sort_values("건수", ascending=False)
+        region_dist = (exam_part.assign(지역시도=exam_part["지역시도"].replace("", "미확인"))
+                       .groupby("지역시도").size().reset_index(name="건수").sort_values("건수", ascending=False))
         fig_a = px.bar(region_dist, y="지역시도", x="건수", orientation="h", color="건수",
                        color_continuous_scale=SEQUENTIAL, text="건수")
         fig_a.update_traces(texttemplate="%{text:,}", textposition="outside", cliponaxis=False)
