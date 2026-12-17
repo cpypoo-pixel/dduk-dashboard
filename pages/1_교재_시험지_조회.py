@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import streamlit as st
-from dashboard_style import inject as inject_style, apply_korean_font
+from dashboard_style import inject as inject_style, apply_korean_font, PRIMARY, SEQUENTIAL, CATEGORY_COLORS
 from dashboard_auth import require_login
 
 require_login()
@@ -160,16 +160,22 @@ if len(exam_part) > 0:
     col_a, col_b = st.columns(2)
     with col_a:
         region_dist = exam_part.groupby("지역시도").size().reset_index(name="건수").sort_values("건수", ascending=False)
-        fig_a = px.bar(region_dist, x="지역시도", y="건수", color="건수", color_continuous_scale="Tealgrn")
-        fig_a.update_layout(height=300, margin=dict(t=20, b=10), coloraxis_showscale=False, title="시/도별 건수")
+        fig_a = px.bar(region_dist, y="지역시도", x="건수", orientation="h", color="건수",
+                       color_continuous_scale=SEQUENTIAL, text="건수")
+        fig_a.update_traces(texttemplate="%{text:,}", textposition="outside", cliponaxis=False)
+        fig_a.update_layout(height=420, margin=dict(t=40, b=10, r=40), coloraxis_showscale=False,
+                            title="시/도별 건수", xaxis=dict(visible=False),
+                            yaxis=dict(autorange="reversed", title=None))
         apply_korean_font(fig_a)
         st.plotly_chart(fig_a, use_container_width=True, theme=None, config={"displayModeBar": False})
     with col_b:
         year_dist = exam_part.groupby("연도").size().reset_index(name="건수")
         year_dist = year_dist[year_dist["연도"] != ""].sort_values("연도")
         fig_b = px.area(year_dist, x="연도", y="건수", markers=True)
-        fig_b.update_traces(line_color="#6366f1", fillcolor="rgba(99,102,241,0.18)")
-        fig_b.update_layout(height=300, margin=dict(t=20, b=10), title="연도별 건수")
+        fig_b.update_traces(line=dict(color=PRIMARY, width=3), marker=dict(size=8, color=PRIMARY),
+                            fillcolor="rgba(99,102,241,0.12)")
+        fig_b.update_layout(height=420, margin=dict(t=40, b=10), title="연도별 건수",
+                            xaxis_title=None, yaxis_title=None)
         apply_korean_font(fig_b)
         st.plotly_chart(fig_b, use_container_width=True, theme=None, config={"displayModeBar": False})
     st.divider()
@@ -207,7 +213,8 @@ else:
         status_df = book_items["is_review_status"].value_counts().reset_index()
         status_df.columns = ["상태", "문항수"]
         fig_c = px.pie(status_df, names="상태", values="문항수", hole=0.55,
-                       color_discrete_sequence=px.colors.qualitative.Set2)
+                       color_discrete_sequence=CATEGORY_COLORS)
+        fig_c.update_traces(textinfo="percent", marker=dict(line=dict(color="rgba(0,0,0,0)", width=0)))
         fig_c.update_layout(height=220, margin=dict(l=0, r=0, t=10, b=0), showlegend=True,
                            legend=dict(orientation="h", y=-0.15))
         apply_korean_font(fig_c)
