@@ -189,9 +189,10 @@ with lv1:
     )
 with lv2:
     fig_lv = px.bar(level_summary, x="학교급", y="원본문항수", color="학교급",
-                     color_discrete_sequence=px.colors.qualitative.Pastel, text="원본문항수")
-    fig_lv.update_traces(texttemplate="%{text:,}", textposition="outside")
-    fig_lv.update_layout(showlegend=False, height=260, margin=dict(t=10, b=10))
+                     color_discrete_sequence=CATEGORY_COLORS, text="원본문항수")
+    fig_lv.update_traces(texttemplate="%{text:,}", textposition="outside", cliponaxis=False, width=0.55)
+    fig_lv.update_layout(showlegend=False, height=280, margin=dict(t=30, b=10), title="학교급별 원본 문항 수",
+                         yaxis=dict(visible=False), xaxis_title=None)
     apply_korean_font(fig_lv)
     st.plotly_chart(fig_lv, use_container_width=True, theme=None, config={"displayModeBar": False})
 
@@ -232,11 +233,12 @@ with tab1:
 
     fig_a = px.bar(
         sheet_summary, x="분류", y="원본문항수", color="분류",
-        color_discrete_sequence=px.colors.qualitative.Pastel,
+        color_discrete_sequence=CATEGORY_COLORS,
         text="원본문항수",
     )
-    fig_a.update_traces(texttemplate="%{text:,}", textposition="outside")
-    fig_a.update_layout(showlegend=False, height=320, margin=dict(t=20, b=10), title="분류별 원본 문항 수")
+    fig_a.update_traces(texttemplate="%{text:,}", textposition="outside", cliponaxis=False, width=0.5)
+    fig_a.update_layout(showlegend=False, height=340, margin=dict(t=40, b=10), title="분류별 원본 문항 수",
+                        yaxis=dict(visible=False), xaxis_title=None)
     apply_korean_font(fig_a)
     st.plotly_chart(fig_a, use_container_width=True, theme=None, config={"displayModeBar": False})
 
@@ -258,17 +260,21 @@ with tab2:
         region_dist = exams.groupby("지역시도").size().reset_index(name="시험지수").sort_values("시험지수", ascending=False)
         fig_c = px.bar(
             region_dist, x="지역시도", y="시험지수", color="시험지수",
-            color_continuous_scale="Tealgrn",
+            color_continuous_scale=SEQUENTIAL,
         )
-        fig_c.update_layout(height=320, margin=dict(t=20, b=10), coloraxis_showscale=False, title="시/도별 시험지 수")
+        fig_c.update_traces(width=0.65)
+        fig_c.update_layout(height=340, margin=dict(t=40, b=10), coloraxis_showscale=False, title="시/도별 시험지 수",
+                            xaxis_title=None, yaxis_title=None)
         apply_korean_font(fig_c)
         st.plotly_chart(fig_c, use_container_width=True, theme=None, config={"displayModeBar": False})
     with col_d:
         year_dist = exams.groupby("연도").size().reset_index(name="시험지수")
         year_dist = year_dist[year_dist["연도"] != ""].sort_values("연도")
         fig_d = px.area(year_dist, x="연도", y="시험지수", markers=True)
-        fig_d.update_traces(line_color="#6366f1", fillcolor="rgba(99,102,241,0.18)")
-        fig_d.update_layout(height=320, margin=dict(t=20, b=10), title="연도별 시험지 수")
+        fig_d.update_traces(line=dict(color=PRIMARY, width=3), marker=dict(size=8, color=PRIMARY),
+                            fillcolor="rgba(99,102,241,0.12)")
+        fig_d.update_layout(height=340, margin=dict(t=40, b=10), title="연도별 시험지 수",
+                            xaxis_title=None, yaxis_title=None)
         apply_korean_font(fig_d)
         st.plotly_chart(fig_d, use_container_width=True, theme=None, config={"displayModeBar": False})
 
