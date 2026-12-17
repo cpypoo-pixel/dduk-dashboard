@@ -7,7 +7,10 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
 import streamlit as st
-from dashboard_style import inject as inject_style, apply_korean_font
+from dashboard_style import (
+    inject as inject_style, apply_korean_font,
+    PRIMARY, TRACK, INK, CATEGORY_COLORS, SEQUENTIAL,
+)
 from dashboard_auth import require_login
 
 require_login()
@@ -52,40 +55,44 @@ c3.metric("쌍둥이 문제 수", f"{total_twin_all:,}")
 c4.metric("검수 완료율", f"{overall_rate:.1f}%")
 
 # ---------- 전체 검수 진행률 게이지 ----------
-gcol1, gcol2 = st.columns([1, 2])
+gcol1, gcol2 = st.columns(2)
 with gcol1:
     gauge = go.Figure(go.Indicator(
         mode="gauge+number",
         value=overall_rate,
-        number={"suffix": "%", "font": {"size": 34}},
-        title={"text": "전체 검수 진행률", "font": {"size": 15}},
+        number={"suffix": "%", "font": {"size": 40, "color": INK}},
+        title={"text": "전체 검수 진행률", "font": {"size": 15, "color": INK}},
         gauge={
-            "axis": {"range": [0, 100]},
-            "bar": {"color": "#6366f1"},
-            "bgcolor": "rgba(0,0,0,0)",
-            "steps": [
-                {"range": [0, 40], "color": "rgba(239,68,68,0.18)"},
-                {"range": [40, 75], "color": "rgba(245,158,11,0.18)"},
-                {"range": [75, 100], "color": "rgba(34,197,94,0.18)"},
-            ],
+            "shape": "angular",
+            "axis": {"range": [0, 100], "tickvals": [0, 50, 100], "tickcolor": TRACK,
+                     "tickfont": {"size": 11, "color": "#94a3b8"}},
+            "bar": {"color": PRIMARY, "thickness": 0.28},
+            "bgcolor": TRACK,
+            "borderwidth": 0,
         },
     ))
-    gauge.update_layout(height=220, margin=dict(l=20, r=20, t=40, b=10))
+    gauge.update_layout(height=250, margin=dict(l=30, r=30, t=60, b=10))
     apply_korean_font(gauge)
     st.plotly_chart(gauge, use_container_width=True, theme=None, config={"displayModeBar": False})
 with gcol2:
     donut = go.Figure(data=[go.Pie(
         labels=["검수완료", "검수미완료/미확인"],
         values=[total_done_all, total_pending_all],
-        hole=0.6,
-        marker=dict(colors=["#6366f1", "#e5e7eb"]),
-        textinfo="percent",
-        hovertemplate="%{label}: %{value:,}건<extra></extra>",
+        hole=0.74,
+        sort=False,
+        direction="clockwise",
+        marker=dict(colors=[PRIMARY, TRACK], line=dict(color="rgba(0,0,0,0)", width=0)),
+        textinfo="none",
+        hovertemplate="%{label}: %{value:,}문항 (%{percent})<extra></extra>",
     )])
     donut.update_layout(
-        height=220, margin=dict(l=10, r=10, t=10, b=10),
-        showlegend=True, legend=dict(orientation="h", y=-0.1),
-        annotations=[dict(text=f"{total_items_all:,}<br>문항", x=0.5, y=0.5, font_size=16, showarrow=False)],
+        height=250, margin=dict(l=10, r=10, t=40, b=10),
+        title="문항 검수 현황",
+        showlegend=True, legend=dict(orientation="h", y=-0.02, x=0.5, xanchor="center"),
+        annotations=[dict(
+            text=f"<span style='font-size:26px'>{total_items_all:,}</span><br>"
+                 f"<span style='font-size:12px;color:#94a3b8'>전체 원본 문항</span>",
+            x=0.5, y=0.5, showarrow=False)],
     )
     apply_korean_font(donut)
     st.plotly_chart(donut, use_container_width=True, theme=None, config={"displayModeBar": False})
