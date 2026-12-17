@@ -10,7 +10,7 @@ import streamlit as st
 from dashboard_style import inject as inject_style
 from chart_theme import (
     apply_korean_font,
-    PRIMARY, TRACK, INK, CATEGORY_COLORS, SEQUENTIAL,
+    PRIMARY, TRACK, INK, CATEGORY_COLORS, LEVEL_COLORS, SEQUENTIAL,
 )
 from dashboard_auth import require_login
 
@@ -258,16 +258,40 @@ with tab2:
 
     col_c, col_d = st.columns(2)
     with col_c:
-        region_dist = exams.groupby("지역시도").size().reset_index(name="시험지수").sort_values("시험지수", ascending=False)
-        # 시/도 이름이 길어 세로 막대는 글자가 눕기 때문에 가로 막대로 그린다.
+        # 시/도별 시험지 수를 가로 막대로 그리고, 막대 안을 학교급(초/중/고)으로 나눈다.
+        # 막대 길이는 전체 건수에 비례하고, 안의 % 는 그 지역 안에서 학교급이 차지하는 비율이다.
+        reg = exams.assign(지역시도=exams["지역시도"].replace("", "지역 미확인"))
+        reg_cnt = reg.groupby(["지역시도", "school_level"]).size().reset_index(name="시험지수")
+        reg_tot = reg.groupby("지역시도").size().sort_values(ascending=False)
+        reg_cnt["합계"] = reg_cnt["지역시도"].map(reg_tot)
+        reg_cnt["비율"] = reg_cnt["시험지수"] / reg_cnt["합계"] * 100
+        max_tot = reg_tot.max()
+        # 막대 조각이 충분히 길 때만 안에 % 를 적는다 (전체 최대 막대 길이의 7% 이상)
+        reg_cnt["라벨"] = [
+            f"{p:.0f}%" if n / max_tot >= 0.07 else "" for p, n in zip(reg_cnt["비율"], reg_cnt["시험지수"])
+        ]
         fig_c = px.bar(
-            region_dist, y="지역시도", x="시험지수", orientation="h",
-            color="시험지수", color_continuous_scale=SEQUENTIAL, text="시험지수",
+            reg_cnt, y="지역시도", x="시험지수", color="school_level", orientation="h", text="라벨",
+            category_orders={"지역시도": list(reg_tot.index)[::-1], "school_level": ["초등", "중등", "고등", "미확인"]},
+            color_discrete_map=LEVEL_COLORS,
+            custom_data=["school_level", "비율"],
         )
-        fig_c.update_traces(texttemplate="%{text:,}", textposition="outside", cliponaxis=False)
-        fig_c.update_layout(height=420, margin=dict(t=40, b=10, r=40), coloraxis_showscale=False,
-                            title="시/도별 시험지 수", xaxis=dict(visible=False),
-                            yaxis=dict(autorange="reversed", title=None))
+        fig_c.update_traces(
+            textposition="inside", insidetextanchor="middle", textfont=dict(color="white", size=12),
+            hovertemplate="%{y}<br>%{customdata[0]}: %{x:,}건 (%{customdata[1]:.1f}%)<extra></extra>",
+        )
+        # 막대 끝에 지역 전체 건수를 적는다
+        fig_c.add_scatter(
+            x=reg_tot.values, y=reg_tot.index, mode="text", text=[f"{n:,}" for n in reg_tot.values],
+            textposition="middle right", showlegend=False, hoverinfo="skip",
+            textfont=dict(size=13),
+        )
+        fig_c.update_layout(
+            height=460, margin=dict(t=60, b=10, r=10), barmode="stack", title="시/도별 시험지 수 (학교급 구성)",
+            xaxis=dict(visible=False, range=[0, max_tot * 1.15]),
+            yaxis=dict(autorange="reversed", title=None),
+            legend=dict(title=None, orientation="h", y=1.08, x=0, xanchor="left"),
+        )
         apply_korean_font(fig_c)
         st.plotly_chart(fig_c, use_container_width=True, theme=None, config={"displayModeBar": False})
     with col_d:
