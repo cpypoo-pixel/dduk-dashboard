@@ -49,14 +49,14 @@ with st.spinner("데이터 불러오는 중..."):
     data = load_unified(Path(UNIFIED_PATH).stat().st_mtime)
 
 st.title("🔍 교재·시험지 조회", anchor=False)
-st.caption(f"교재 {len(data[data['data_type']=='교재']):,}권 + 내신 시험지 {len(data[data['data_type']=='내신']):,}건 · 통합 조회")
+st.caption(f"교재 {len(data[data['data_type']=='교재']):,}권 + 내신 시험지 {len(data[data['data_type']=='내신']):,}건 + 학평·모고·수능 {len(data[data['data_type']=='모의고사']):,}건 · 통합 조회")
 st.caption(f"🕒 데이터 기준 시각: {data['collected_at'].max()}")
 
 # ---------- 필터 ----------
 st.subheader("⚙️ 검색 / 필터", anchor=False)
 f1, f2, f3, f4 = st.columns(4)
 with f1:
-    type_options = ["전체", "교재", "내신"]
+    type_options = ["전체", "교재", "내신", "모의고사"]
     sel_type = st.selectbox("자료 유형", type_options)
 with f2:
     level_options = ["전체", "초등", "중등", "고등"]

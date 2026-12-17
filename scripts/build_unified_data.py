@@ -25,7 +25,8 @@ books = pd.read_csv(BOOKS_SUMMARY, dtype=str)
 exams = pd.read_csv(EXAMS_SUMMARY, dtype=str)
 
 books["data_type"] = "교재"
-exams["data_type"] = "내신"
+# 시트 분류가 "5."로 시작하면 학평/평가원 모의평가/수능 → "모의고사", 나머지는 학교 내신
+exams["data_type"] = exams["sheet"].str.startswith("5.").map({True: "모의고사", False: "내신"})
 
 lv = books["textbook_name"].apply(extract_level_grade)
 books["school_level"] = [x[0] for x in lv]

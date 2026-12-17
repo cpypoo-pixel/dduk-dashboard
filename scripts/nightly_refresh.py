@@ -66,6 +66,14 @@ def main():
         log("[중단] 브라우저 세션이 꺼져 있어 갱신을 건너뜁니다. 수동으로 재로그인 후 다시 시도해주세요.")
         return
 
+    # 엠노트에 새로 등록된 시험지(내신/학평/모고/수능)를 수집 대상에 추가하고 알림 파일을 만든다 (실패해도 갱신은 계속)
+    new_result = subprocess.run([PYTHON, str(SCRIPTS_DIR / "add_new_exams.py"), "--apply"], cwd=str(BASE_DIR),
+                                capture_output=True, text=True, encoding="utf-8")
+    if new_result.returncode == 0:
+        log("[신규등록] " + (new_result.stdout.strip()[:3000] if new_result.stdout else "(출력 없음)"))
+    else:
+        log(f"[신규등록] 확인 실패 - 기존 대상 목록으로 계속합니다: {new_result.stderr.strip()[-300:]}")
+
     summary_csv = DATA_DIR / "unified_summary.csv"
     prev_snapshot = DATA_DIR / "unified_summary_prev.csv"
     if summary_csv.exists():

@@ -199,7 +199,7 @@ with lv2:
 
 st.divider()
 
-tab1, tab2 = st.tabs(["📘 교재 DB 현황", "📝 내신 시험지 DB 현황"])
+tab1, tab2, tab3 = st.tabs(["📘 교재 DB 현황", "📝 내신 시험지 DB 현황", "🎯 학평·모고·수능 DB 현황"])
 
 with tab1:
     st.subheader(f"교재 {len(books):,}권 · 원본 문항 {books['api_item_count'].sum():,}개", anchor=False)
@@ -282,3 +282,43 @@ with tab2:
         st.plotly_chart(fig_d, use_container_width=True, theme=None, config={"displayModeBar": False})
 
     st.info("왼쪽 사이드바의 **교재·시험지 조회** 페이지에서 지역·연도·학교별로 검색·필터링할 수 있습니다.")
+
+with tab3:
+    mocks = data[data["data_type"] == "모의고사"]
+    if mocks.empty:
+        st.info("아직 수집된 학평·모고·수능 시험지가 없습니다.")
+    else:
+        total_m = mocks["api_item_count"].sum()
+        done_m = mocks["review_done_count"].sum()
+        pending_m = mocks["review_pending_count"].sum()
+        st.subheader(f"학평·모고·수능 시험지 {len(mocks):,}건 · 원본 문항 {total_m:,}개", anchor=False)
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("검수 완료", f"{done_m:,}", f"{done_m/total_m*100:.1f}%" if total_m else None)
+        m2.metric("검수 미완료/미확인", f"{pending_m:,}", f"{-pending_m/total_m*100:.1f}%" if total_m else None, delta_color="inverse")
+        m3.metric("쌍둥이 생성된 시험지", f"{(mocks['twin_total']>0).sum():,}건 / {len(mocks):,}건")
+        m4.metric("검수 100% 완료 시험지", f"{(mocks['review_pending_count']==0).sum():,}건 / {len(mocks):,}건")
+
+        mock_summary = (
+            mocks.groupby("sheet")
+            .agg(시험지수=("book_id", "count"), 원본문항수=("api_item_count", "sum"),
+                 검수완료=("review_done_count", "sum"), 쌍둥이합계=("twin_total", "sum"))
+            .reset_index().rename(columns={"sheet": "분류"})
+        )
+        mock_summary["검수완료율"] = (mock_summary["검수완료"] / mock_summary["원본문항수"].replace(0, pd.NA) * 100).round(1)
+        st.dataframe(
+            mock_summary, use_container_width=True, hide_index=True,
+            column_config={
+                "검수완료율": st.column_config.ProgressColumn("검수완료율", format="%.1f%%", min_value=0, max_value=100),
+                "원본문항수": st.column_config.NumberColumn("원본문항수", format="%d"),
+                "쌍둥이합계": st.column_config.NumberColumn("쌍둥이합계", format="%d"),
+            },
+        )
+
+        year_m = mocks[mocks["연도"] != ""].groupby(["연도", "sheet"]).size().reset_index(name="시험지수").sort_values("연도")
+        fig_m = px.bar(year_m, x="연도", y="시험지수", color="sheet", color_discrete_sequence=CATEGORY_COLORS)
+        fig_m.update_layout(height=340, margin=dict(t=40, b=10), title="연도별 시험지 수",
+                            xaxis_title=None, yaxis_title=None, legend_title_text="분류")
+        apply_korean_font(fig_m)
+        st.plotly_chart(fig_m, use_container_width=True, theme=None, config={"displayModeBar": False})
+
+        st.info("왼쪽 사이드바의 **교재·시험지 조회** 페이지에서 자료 유형을 '모의고사'로 고르면 시험지별로 검색할 수 있습니다.")
