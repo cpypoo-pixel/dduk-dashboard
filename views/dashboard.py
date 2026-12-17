@@ -258,13 +258,15 @@ with tab2:
     col_c, col_d = st.columns(2)
     with col_c:
         region_dist = exams.groupby("지역시도").size().reset_index(name="시험지수").sort_values("시험지수", ascending=False)
+        # 시/도 이름이 길어 세로 막대는 글자가 눕기 때문에 가로 막대로 그린다.
         fig_c = px.bar(
-            region_dist, x="지역시도", y="시험지수", color="시험지수",
-            color_continuous_scale=SEQUENTIAL,
+            region_dist, y="지역시도", x="시험지수", orientation="h",
+            color="시험지수", color_continuous_scale=SEQUENTIAL, text="시험지수",
         )
-        fig_c.update_traces(width=0.65)
-        fig_c.update_layout(height=340, margin=dict(t=40, b=10), coloraxis_showscale=False, title="시/도별 시험지 수",
-                            xaxis_title=None, yaxis_title=None)
+        fig_c.update_traces(texttemplate="%{text:,}", textposition="outside", cliponaxis=False)
+        fig_c.update_layout(height=420, margin=dict(t=40, b=10, r=40), coloraxis_showscale=False,
+                            title="시/도별 시험지 수", xaxis=dict(visible=False),
+                            yaxis=dict(autorange="reversed", title=None))
         apply_korean_font(fig_c)
         st.plotly_chart(fig_c, use_container_width=True, theme=None, config={"displayModeBar": False})
     with col_d:
