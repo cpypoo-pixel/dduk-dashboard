@@ -145,7 +145,7 @@ FILTER_EXPORT_RENAME = {
     "collected_at": "수집일시", "review_rate": "검수완료율",
 }
 st.download_button(
-    "⬇ 현재 필터 결과 CSV 다운로두두",
+    "⬇ 현재 필터 결과 CSV 다운로드",
     data=filtered.rename(columns=FILTER_EXPORT_RENAME).to_csv(index=False).encode("utf-8-sig"),
     file_name="교재시험지_필터결과.csv",
     mime="text/csv",
