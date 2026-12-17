@@ -7,7 +7,8 @@ from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import streamlit as st
-from dashboard_style import inject as inject_style, apply_korean_font, PRIMARY, SEQUENTIAL, CATEGORY_COLORS
+from dashboard_style import inject as inject_style
+from chart_theme import apply_korean_font, PRIMARY, SEQUENTIAL, CATEGORY_COLORS
 from dashboard_auth import require_login
 
 require_login()
